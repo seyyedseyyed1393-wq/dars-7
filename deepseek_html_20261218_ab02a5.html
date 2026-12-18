@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مسابقهٔ گروهی بوی بهشت 🌷</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Tahoma, "Vazirmatn", sans-serif;
+    background: linear-gradient(135deg, #e8f5e9, #e3f2fd, #fff8e1);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 15px;
+    color: #333;
+  }
+  .game-wrapper {
+    background: #fff;
+    border-radius: 25px;
+    box-shadow: 0 15px 40px rgba(0,0,0,.18);
+    max-width: 900px;
+    width: 100%;
+    overflow: hidden;
+  }
+  .header {
+    background: linear-gradient(90deg, #2e7d32, #1565c0);
+    color: #fff;
+    padding: 15px 20px;
+    text-align: center;
+  }
+  .header h1 { font-size: 1.3rem; }
+
+  .scoreboard {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 15px;
+    background: #fafafa;
+    border-bottom: 2px solid #eee;
+  }
+  .team {
+    flex: 1;
+    text-align: center;
+    padding: 12px;
+    border-radius: 15px;
+    transition: all .3s;
+    position: relative;
+  }
+  .team.active {
+    transform: scale(1.05);
+    box-shadow: 0 5px 20px rgba(0,0,0,.15);
+  }
+  .team.green { background: linear-gradient(135deg, #e8f5e9, #c8e6c9); border: 3px solid #66bb6a; }
+  .team.blue { background: linear-gradient(135deg, #e3f2fd, #bbdefb); border: 3px solid #42a5f5; }
+  .team.green.active { border-color: #2e7d32; }
+  .team.blue.active { border-color: #1565c0; }
+  .team-name { font-size: 1.05rem; font-weight: bold; margin-bottom: 5px; }
+  .team.green .team-name { color: #2e7d32; }
+  .team.blue .team-name { color: #1565c0; }
+  .team-score {
+    font-size: 2rem;
+    font-weight: bold;
+    color: #333;
+  }
+  .turn-indicator {
+    font-size: .8rem;
+    color: #fff;
+    background: #ff9800;
+    padding: 3px 10px;
+    border-radius: 12px;
+    display: inline-block;
+    margin-top: 5px;
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+  }
+  .vs {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #999;
+    padding: 0 10px;
+  }
+
+  .quiz-panel {
+    padding: 25px;
+    background: #fafafa;
+  }
+  .q-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .q-badge {
+    display: inline-block;
+    background: #2e7d32;
+    color: #fff;
+    font-size: .8rem;
+    padding: 5px 14px;
+    border-radius: 20px;
+  }
+  .q-counter {
+    font-size: .85rem;
+    color: #777;
+  }
+  .question {
+    font-size: 1.15rem;
+    font-weight: bold;
+    line-height: 1.9;
+    margin-bottom: 18px;
+    color: #222;
+  }
+  .options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 600px) {
+    .options { grid-template-columns: 1fr; }
+  }
+  .option {
+    background: #fff;
+    border: 2px solid #ddd;
+    border-radius: 14px;
+    padding: 14px;
+    cursor: pointer;
+    transition: all .2s;
+    font-size: 1rem;
+    text-align: right;
+    font-family: inherit;
+    line-height: 1.6;
+  }
+  .option:hover:not(.locked) {
+    border-color: #66bb6a;
+    background: #f1f8e9;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(102,187,106,.25);
+  }
+  .option.correct { background: #c8e6c9; border-color: #2e7d32; color: #1b5e20; font-weight: bold; }
+  .option.wrong { background: #ffcdd2; border-color: #c62828; color: #b71c1c; }
+  .option.locked { cursor: default; }
+  .option:disabled { opacity: .8; }
+
+  .feedback {
+    margin-top: 15px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: .95rem;
+    line-height: 1.8;
+    display: none;
+    animation: popIn .4s;
+  }
+  @keyframes popIn {
+    from { transform: scale(.9); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .feedback.show { display: block; }
+  .feedback.correct { background: #e8f5e9; color: #1b5e20; border-right: 5px solid #2e7d32; }
+  .feedback.wrong { background: #ffebee; color: #b71c1c; border-right: 5px solid #c62828; }
+
+  .next-btn {
+    display: block;
+    width: 100%;
+    margin-top: 18px;
+    padding: 14px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(90deg, #43a047, #2e7d32);
+    color: #fff;
+    font-size: 1.05rem;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all .2s;
+    display: none;
+  }
+  .next-btn.show { display: block; }
+  .next-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(46,125,50,.4); }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.7);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+    padding: 20px;
+    animation: fadeIn .4s;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .overlay-card {
+    background: #fff;
+    border-radius: 22px;
+    padding: 35px 30px;
+    text-align: center;
+    max-width: 450px;
+    width: 100%;
+    animation: popIn .5s cubic-bezier(.34,1.56,.64,1);
+  }
+  .overlay-card .big-icon { font-size: 4rem; margin-bottom: 10px; display: block; }
+  .overlay-card h2 { color: #2e7d32; margin-bottom: 12px; font-size: 1.5rem; }
+  .overlay-card p { color: #555; line-height: 1.9; margin-bottom: 20px; font-size: 1rem; }
+  .btn {
+    display: inline-block;
+    padding: 13px 30px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(90deg, #43a047, #2e7d32);
+    color: #fff;
+    font-size: 1.05rem;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all .2s;
+    margin: 5px;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(46,125,50,.4); }
+
+  .confetti {
+    position: fixed;
+    top: -20px;
+    font-size: 1.3rem;
+    animation: fall 3s linear forwards;
+    z-index: 200;
+    pointer-events: none;
+  }
+  @keyframes fall {
+    0% { transform: translateY(0) rotate(0); opacity: 1; }
+    100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+  }
+
+  .turn-banner {
+    text-align: center;
+    padding: 10px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: #fff;
+    border-radius: 12px;
+    margin-bottom: 15px;
+    animation: bannerIn .5s;
+  }
+  @keyframes bannerIn {
+    from { transform: translateY(-20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .turn-banner.green { background: linear-gradient(90deg, #66bb6a, #2e7d32); }
+  .turn-banner.blue { background: linear-gradient(90deg, #42a5f5, #1565c0); }
+</style>
+</head>
+<body>
+<div class="game-wrapper">
+  <div class="header">
+    <h1>🌷 مسابقهٔ گروهی درس هفتم: بوی بهشت 🌷</h1>
+  </div>
+
+  <div class="scoreboard">
+    <div class="team green" id="teamGreen">
+      <div class="team-name">🟢 تیم سبز</div>
+      <div class="team-score" id="scoreGreen">۰</div>
+      <div class="turn-indicator" id="turnGreen" style="display:none;">نوبت شما!</div>
+    </div>
+    <div class="vs">VS</div>
+    <div class="team blue" id="teamBlue">
+      <div class="team-name">🔵 تیم آبی</div>
+      <div class="team-score" id="scoreBlue">۰</div>
+      <div class="turn-indicator" id="turnBlue" style="display:none;">نوبت شما!</div>
+    </div>
+  </div>
+
+  <div class="quiz-panel" id="quizPanel">
+    <div class="turn-banner" id="turnBanner"></div>
+    <div class="q-header">
+      <span class="q-badge" id="qBadge">سؤال ۱</span>
+      <span class="q-counter" id="qCounter">سؤال ۱ از ۱۰</span>
+    </div>
+    <p class="question" id="questionText"></p>
+    <div class="options" id="optionsArea"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="next-btn" id="nextBtn">سؤال بعدی ➡</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    q: "اویس قرنی از راه چه کاری امرار معاش می‌کرد؟",
+    options: ["تجارت", "چوپانی", "کشاورزی", "آهنگری"],
+    correct: 1,
+    explanation: "اویس با چوپانی و نگهداری گوسفندان، خود و مادرش را اداره می‌کرد."
+  },
+  {
+    q: "مادر اویس اجازه داد به مدینه برود، اما چه شرطی گذاشت؟",
+    options: ["سه روز بیشتر نماند", "شب را در مدینه نماند", "بیشتر از نصف روز در مدینه نماند", "حتماً پیامبر را ببیند و برگردد"],
+    correct: 2,
+    explanation: "مادر گفت: «بیشتر از نصف روز در مدینه نمان»."
+  },
+  {
+    q: "اویس چرا بدون دیدن پیامبر به یمن برگشت؟",
+    options: ["پیامبر به سفر رفته بود", "سفارش مادر را فراموش کرد", "به یاد قول مادر افتاد و زمان تمام شده بود", "بیمار شد"],
+    correct: 2,
+    explanation: "او به یاد قول مادر افتاد و چون زمان تمام شده بود، بدون دیدن پیامبر برگشت."
+  },
+  {
+    q: "پیامبر پس از بازگشت به خانه چه فرمود؟",
+    options: ["«بوی بهشت را از جانب یمن احساس می‌کنم»", "«چه کسی مرا می‌خواست؟»", "«اویس چرا داخل نشد؟»", "«من به یمن می‌روم تا او را ببینم»"],
+    correct: 0,
+    explanation: "پیامبر فرمود: «بوی بهشت را از جانب یمن احساس می‌کنم»."
+  },
+  {
+    q: "مادر اویس چگونه بود؟",
+    options: ["سالم و توانا", "پیر و ناتوان", "جوان و شاداب", "بیمار و در بیمارستان"],
+    correct: 1,
+    explanation: "مادر اویس پیر و ناتوان بود و به مراقبت او نیاز داشت."
+  },
+  {
+    q: "اویس چند وقت منتظر پیامبر ماند؟",
+    options: ["تا غروب", "بیشتر از نصف روز", "کمی صبر کرد و چون پیامبر نیامد، به یاد قول مادر افتاد", "سه روز"],
+    correct: 2,
+    explanation: "او کمی صبر کرد، ولی چون پیامبر نیامد و به یاد قول مادر افتاد، برگشت."
+  },
+  {
+    q: "پیامبر دربارهٔ اویس چه فرمود؟",
+    options: ["«او مرا ندید و رفت»", "«خداوند به سبب احترام اویس به مادرش، او را خیلی دوست دارد»", "«او باید برمی‌گشت»", "«من او را نمی‌شناسم»"],
+    correct: 1,
+    explanation: "پیامبر فرمود خداوند به سبب احترام اویس به مادرش، او را خیلی دوست دارد."
+  },
+  {
+    q: "کدام جمله دربارهٔ اویس درست است؟",
+    options: ["او به قول خود وفا نکرد", "او مادرش را دوست نداشت", "او به قول مادرش وفادار بود", "او از دیدن پیامبر ترسید"],
+    correct: 2,
+    explanation: "اویس به قول مادرش وفادار بود و به خاطر او از دیدن پیامبر گذشت."
+  },
+  {
+    q: "آیهٔ «وَ قُل لَهُما قَولاً کَریماً» چه معنایی دارد؟",
+    options: ["با پدر و مادر به نرمی و احترام سخن بگو", "به پدر و مادر پول بده", "برای پدر و مادر دعا کن", "از پدر و مادر اطاعت نکن"],
+    correct: 0,
+    explanation: "این آیه می‌گوید: با پدر و مادر به نرمی و احترام سخن بگو."
+  },
+  {
+    q: "پیام اصلی درس «بوی بهشت» چیست؟",
+    options: ["چوپانی بهترین شغل است", "احترام به پدر و مادر و وفای به قول از هر چیز مهم‌تر است", "دیدن پیامبر واجب است", "یمن جای زیبایی است"],
+    correct: 1,
+    explanation: "داستان اویس نشان می‌دهد که احترام به مادر و وفای به قول، حتی از دیدن پیامبر هم مهم‌تر است."
+  }
+];
+
+let currentQ = 0;
+let currentTeam = 'green'; // نوبت تیم سبز
+let scoreGreen = 0;
+let scoreBlue = 0;
+let locked = false;
+let gameOver = false;
+
+const teamGreenEl = document.getElementById('teamGreen');
+const teamBlueEl = document.getElementById('teamBlue');
+const scoreGreenEl = document.getElementById('scoreGreen');
+const scoreBlueEl = document.getElementById('scoreBlue');
+const turnGreen = document.getElementById('turnGreen');
+const turnBlue = document.getElementById('turnBlue');
+const turnBanner = document.getElementById('turnBanner');
+const qBadge = document.getElementById('qBadge');
+const qCounter = document.getElementById('qCounter');
+const questionText = document.getElementById('questionText');
+const optionsArea = document.getElementById('optionsArea');
+const feedback = document.getElementById('feedback');
+const nextBtn = document.getElementById('nextBtn');
+
+function toPersian(n) {
+  return n.toString().replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+}
+
+function updateScoreboard() {
+  scoreGreenEl.textContent = toPersian(scoreGreen);
+  scoreBlueEl.textContent = toPersian(scoreBlue);
+  teamGreenEl.classList.toggle('active', currentTeam === 'green' && !gameOver);
+  teamBlueEl.classList.toggle('active', currentTeam === 'blue' && !gameOver);
+  turnGreen.style.display = (currentTeam === 'green' && !gameOver) ? 'inline-block' : 'none';
+  turnBlue.style.display = (currentTeam === 'blue' && !gameOver) ? 'inline-block' : 'none';
+}
+
+function renderQuestion() {
+  if (currentQ >= questions.length) {
+    endGame();
+    return;
+  }
+
+  locked = false;
+  feedback.className = 'feedback';
+  feedback.textContent = '';
+  nextBtn.className = 'next-btn';
+  optionsArea.innerHTML = '';
+
+  const q = questions[currentQ];
+
+  turnBanner.className = 'turn-banner ' + currentTeam;
+  turnBanner.textContent = currentTeam === 'green' ? '🟢 نوبت تیم سبز است!' : '🔵 نوبت تیم آبی است!';
+
+  qBadge.textContent = 'سؤال ' + toPersian(currentQ + 1);
+  qCounter.textContent = `سؤال ${toPersian(currentQ + 1)} از ${toPersian(questions.length)}`;
+  questionText.textContent = q.q;
+
+  q.options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.textContent = opt;
+    btn.onclick = () => answer(idx, btn);
+    optionsArea.appendChild(btn);
+  });
+
+  updateScoreboard();
+}
+
+function answer(idx, btn) {
+  if (locked || gameOver) return;
+  locked = true;
+  const q = questions[currentQ];
+  const allBtns = optionsArea.querySelectorAll('.option');
+  allBtns.forEach(b => b.classList.add('locked'));
+
+  if (idx === q.correct) {
+    btn.classList.add('correct');
+    feedback.className = 'feedback show correct';
+    feedback.innerHTML = `✅ <strong>آفرین! پاسخ درست است.</strong><br>${q.explanation}`;
+    if (currentTeam === 'green') scoreGreen += 5;
+    else scoreBlue += 5;
+  } else {
+    btn.classList.add('wrong');
+    allBtns[q.correct].classList.add('correct');
+    feedback.className = 'feedback show wrong';
+    feedback.innerHTML = `❌ <strong>پاسخ درست:</strong> ${q.options[q.correct]}<br>${q.explanation}`;
+    // تیم مقابل ۲ امتیاز تشویقی می‌گیرد
+    if (currentTeam === 'green') scoreBlue += 2;
+    else scoreGreen += 2;
+  }
+
+  updateScoreboard();
+  nextBtn.classList.add('show');
+  nextBtn.onclick = goNext;
+}
+
+function goNext() {
+  if (gameOver) return;
+  currentQ++;
+  // تغییر نوبت
+  currentTeam = currentTeam === 'green' ? 'blue' : 'green';
+  renderQuestion();
+}
+
+function endGame() {
+  gameOver = true;
+  updateScoreboard();
+
+  let winner = '';
+  let icon = '';
+  let color = '';
+  if (scoreGreen > scoreBlue) {
+    winner = '🟢 تیم سبز برنده شد!';
+    icon = '🏆';
+    color = '#2e7d32';
+    createConfetti();
+  } else if (scoreBlue > scoreGreen) {
+    winner = '🔵 تیم آبی برنده شد!';
+    icon = '🏆';
+    color = '#1565c0';
+    createConfetti();
+  } else {
+    winner = '🤝 مساوی شد!';
+    icon = '🤝';
+    color = '#ff9800';
+  }
+
+  const overlay = document.createElement('div');
+  overlay.className = 'overlay';
+  overlay.innerHTML = `
+    <div class="overlay-card">
+      <span class="big-icon">${icon}</span>
+      <h2 style="color:${color}">${winner}</h2>
+      <p>
+        🟢 تیم سبز: <strong>${toPersian(scoreGreen)}</strong> امتیاز<br>
+        🔵 تیم آبی: <strong>${toPersian(scoreBlue)}</strong> امتیاز
+      </p>
+      <button class="btn" id="restartBtn">🔄 بازی دوباره</button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  document.getElementById('restartBtn').onclick = () => {
+    overlay.remove();
+    restartGame();
+  };
+}
+
+function createConfetti() {
+  const emojis = ['🎉','🎊','🌟','✨','🌷','💚','💙','🏆'];
+  for (let i = 0; i < 50; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    c.style.left = Math.random() * 100 + '%';
+    c.style.animationDelay = Math.random() * 2 + 's';
+    c.style.animationDuration = (2 + Math.random() * 2) + 's';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 5000);
+  }
+}
+
+function restartGame() {
+  currentQ = 0;
+  currentTeam = 'green';
+  scoreGreen = 0;
+  scoreBlue = 0;
+  locked = false;
+  gameOver = false;
+  updateScoreboard();
+  renderQuestion();
+}
+
+// شروع بازی
+updateScoreboard();
+renderQuestion();
+</script>
+</body>
+</html>
